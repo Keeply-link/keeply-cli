@@ -109,6 +109,7 @@ jobs:
       - name: Update Homebrew formula
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           VERSION=${GITHUB_REF_NAME#v}
           SHA_ARM64=$(awk '{print $1}' binaries/keeply-macos-arm64.sha256)
@@ -151,5 +152,3 @@ jobs:
             --body "Automated formula update for keeply ${VERSION}." \
             --base main \
             --head bump/v${VERSION}
-        env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
