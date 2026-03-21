@@ -125,11 +125,11 @@ jobs:
           git checkout -b bump/v${VERSION}
 
           python3 - <<EOF
-          import re, os
-          version  = os.environ['VERSION']
-          sha_arm64 = os.environ['SHA_ARM64']
-          sha_x64   = os.environ['SHA_X64']
-          sha_linux = os.environ['SHA_LINUX']
+          import re
+          version   = "${VERSION}"
+          sha_arm64 = "${SHA_ARM64}"
+          sha_x64   = "${SHA_X64}"
+          sha_linux = "${SHA_LINUX}"
 
           with open('Formula/keeply.rb') as f:
               c = f.read()
