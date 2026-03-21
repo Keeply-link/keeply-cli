@@ -18,7 +18,7 @@ brew install keeply
 ### npm (requires Node.js 18+)
 
 ```bash
-npm install -g @keeply/cli
+npm install -g @keeply-link/cli
 ```
 
 ### From source

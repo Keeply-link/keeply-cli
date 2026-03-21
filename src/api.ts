@@ -67,10 +67,6 @@ export class KeeplyApi {
     });
   }
 
-  async deleteBookmark(id: string): Promise<void> {
-    return this.request(`/bookmarks/${id}`, { method: 'DELETE' });
-  }
-
   async searchBookmarks(query: string): Promise<Bookmark[]> {
     const res = await this.request<{ hits: Bookmark[] }>(`/search?q=${encodeURIComponent(query)}`);
     return res.hits;

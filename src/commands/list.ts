@@ -22,7 +22,7 @@ export function registerListCommand(program: Command): void {
     .description('List bookmarks')
     .option('-f, --folder <name|id>', 'Filter by folder name or ID')
     .option('-t, --tag <name>', 'Filter by tag name')
-    .option('-a, --archived', 'Include archived bookmarks only')
+    .option('-a, --archived', 'Show archived bookmarks only')
     .option('-l, --limit <n>', 'Results per page (0 = no pagination)', '20')
     .option('-p, --page <n>', 'Page number', '1')
     .option('-s, --short', 'Compact one-line output')

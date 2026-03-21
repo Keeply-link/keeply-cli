@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
+import { createRequire } from 'module';
 import { registerConfigCommands } from './commands/config.js';
 import { registerListCommand } from './commands/list.js';
 import { registerGetCommand } from './commands/get.js';
@@ -9,12 +10,15 @@ import { registerSearchCommand } from './commands/search.js';
 import { registerFoldersCommand } from './commands/folders.js';
 import { registerTagsCommand } from './commands/tags.js';
 
+const require = createRequire(import.meta.url);
+const { version } = require('../package.json') as { version: string };
+
 const program = new Command();
 
 program
   .name('keeply')
   .description('Keeply CLI — manage your bookmarks from the terminal')
-  .version('1.0.0');
+  .version(version);
 
 registerConfigCommands(program);
 registerListCommand(program);

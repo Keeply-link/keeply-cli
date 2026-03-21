@@ -108,7 +108,7 @@ brew install keeply
 
 ## Optional: publish to npm as well
 
-Lets users install via `npm install -g @keeply/cli` in addition to Homebrew.
+Lets users install via `npm install -g @keeply-link/cli` in addition to Homebrew.
 
 ```bash
 # First time — you need an npm account at npmjs.com

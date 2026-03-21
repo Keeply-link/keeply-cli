@@ -1,5 +1,5 @@
 {
-  "name": "@keeply/cli",
+  "name": "@keeply-link/cli",
   "version": "1.0.0",
   "description": "Keeply CLI — read, save, and manage your bookmarks from the terminal",
   "type": "module",
@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_USERNAME/keeply-cli"
+    "url": "https://github.com/keeply-link/keeply-cli"
   },
   "homepage": "https://keeply.tools"
 }
