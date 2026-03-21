@@ -2,7 +2,6 @@ import type {
   Bookmark,
   Folder,
   Tag,
-  SidebarData,
   CreateBookmarkPayload,
   UpdateBookmarkPayload,
 } from './types.js';
@@ -79,7 +78,6 @@ export class KeeplyApi {
 
   // Tags
   async listTags(): Promise<Tag[]> {
-    const data = await this.request<SidebarData>('/bookmarks/sidebar-data');
-    return data.tags;
+    return this.request('/tags');
   }
 }

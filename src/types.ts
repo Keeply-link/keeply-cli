@@ -24,10 +24,6 @@ export interface Tag {
   count: number;
 }
 
-export interface SidebarData {
-  folders: { id: string; name: string; count: number }[];
-  tags: { id: string; name: string; count: number }[];
-}
 
 export interface CreateBookmarkPayload {
   url: string;

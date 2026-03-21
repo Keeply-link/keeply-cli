@@ -36,13 +36,14 @@ npm link
 
 Generate an API key in the Keeply web app under **Settings → API Keys**. Your key needs at minimum these scopes:
 
-| Scope             | Used by                        |
-| ----------------- | ------------------------------ |
-| `read_bookmarks`  | `list`, `get`, `search`        |
-| `create_bookmark` | `add`                          |
-| `update_bookmark` | `update`                       |
-| `read_folders`    | `folders`, `--folder` filters  |
-| `search_bookmarks`| `search`                       |
+| Scope              | Used by                                    |
+| ------------------ | ------------------------------------------ |
+| `read_bookmarks`   | `list`, `get`                              |
+| `create_bookmark`  | `add`                                      |
+| `update_bookmark`  | `update`                                   |
+| `read_folders`     | `folders`, `--folder` filters              |
+| `search_bookmarks` | `search`                                   |
+| `read_tags`        | `tags`, `add --tags`, `update --tags`      |
 
 ```bash
 # Connect to Keeply (verifies your key before saving)
@@ -91,7 +92,7 @@ keeply list --json                   # Raw JSON output
 
 ### `keeply search <query>`
 
-Full-text search powered by MeiliSearch — searches titles, URLs, descriptions, and notes.
+Full-text search across titles, URLs, descriptions, and notes.
 
 ```bash
 keeply search "rust async"
@@ -142,7 +143,7 @@ keeply add https://example.com --json  # Returns created bookmark as JSON
 | `--tags <tags>` | Comma-separated tag names (must already exist in Keeply) |
 | `--json` | Output created bookmark as JSON |
 
-> **Note:** Tags must already exist in your Keeply account. Create new tags in the web app or browser extension.
+> **Note:** Tags must already exist in your Keeply account. Create new tags in the web app, browser extension, or via `POST /tags` with the `write_tags` scope.
 
 ---
 
@@ -273,7 +274,7 @@ When creating an API key in Keeply, select the scopes you need:
 |---------|---------------|
 | `list`, `get` | `read_bookmarks` |
 | `search` | `search_bookmarks` |
-| `add` | `create_bookmark` |
-| `update` | `update_bookmark` |
+| `add` | `create_bookmark` (+ `read_tags` when using `--tags`) |
+| `update` | `update_bookmark` (+ `read_tags` when using `--tags`) |
 | `folders` | `read_folders` |
-| `tags` | `read_bookmarks` |
+| `tags` | `read_tags` |
