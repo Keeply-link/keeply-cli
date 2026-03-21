@@ -7,7 +7,61 @@ on:
 
 jobs:
   build:
-    name: Build binaries
+    name: Build ${{ matrix.binary }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: node18-linux-x64
+            binary: keeply-linux-x64
+          - os: macos-latest
+            target: node18-macos-x64
+            binary: keeply-macos-x64
+          - os: macos-latest
+            target: node18-macos-arm64
+            binary: keeply-macos-arm64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Bundle with esbuild
+        run: npm run build:bundle
+
+      - name: Compile binary
+        run: |
+          mkdir -p binaries
+          ./node_modules/.bin/pkg bundle/keeply.cjs --targets ${{ matrix.target }} --output binaries/${{ matrix.binary }}
+
+      - name: Compute checksum
+        run: |
+          cd binaries
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum ${{ matrix.binary }} > ${{ matrix.binary }}.sha256
+          else
+            shasum -a 256 ${{ matrix.binary }} > ${{ matrix.binary }}.sha256
+          fi
+          cat ${{ matrix.binary }}.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.binary }}
+          path: binaries/
+
+  release:
+    name: Release
+    needs: build
     runs-on: ubuntu-latest
 
     steps:
@@ -22,31 +76,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build TypeScript
-        run: npm run build
-
-      - name: Bundle with esbuild
-        run: npm run build:bundle
-
-      - name: Compile binaries
-        run: |
-          mkdir -p binaries
-          ./node_modules/.bin/pkg bundle/keeply.cjs --targets node18-linux-x64,node18-macos-x64,node18-macos-arm64 --output-path binaries/ --compress GZip
-          ls -la binaries/
-
-      - name: Rename binaries
-        run: |
-          [ -f binaries/keeply-linux ] && mv binaries/keeply-linux binaries/keeply-linux-x64 || true
-          [ -f binaries/keeply-macos ] && mv binaries/keeply-macos binaries/keeply-macos-x64 || true
-          ls -la binaries/
-
-      - name: Compute checksums
-        working-directory: binaries
-        run: |
-          sha256sum keeply-linux-x64    > keeply-linux-x64.sha256
-          sha256sum keeply-macos-x64    > keeply-macos-x64.sha256
-          sha256sum keeply-macos-arm64  > keeply-macos-arm64.sha256
-          cat *.sha256
+      - name: Download all binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: binaries
+          merge-multiple: true
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
