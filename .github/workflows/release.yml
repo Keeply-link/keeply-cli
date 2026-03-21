@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    name: Build binaries
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Bundle with esbuild
+        run: npm run build:bundle
+
+      - name: Compile binaries
+        run: npx pkg bundle/keeply.cjs --targets node18-linux-x64,node18-macos-x64,node18-macos-arm64 --output-path binaries/ --compress GZip
+
+      - name: Rename binaries
+        run: |
+          mv binaries/keeply-linux binaries/keeply-linux-x64    || true
+          mv binaries/keeply-macos binaries/keeply-macos-x64    || true
+          mv binaries/keeply-macos-arm64 binaries/keeply-macos-arm64 || true
+          ls -la binaries/
+
+      - name: Compute checksums
+        working-directory: binaries
+        run: |
+          sha256sum keeply-linux-x64    > keeply-linux-x64.sha256
+          sha256sum keeply-macos-x64    > keeply-macos-x64.sha256
+          sha256sum keeply-macos-arm64  > keeply-macos-arm64.sha256
+          cat *.sha256
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            binaries/keeply-linux-x64
+            binaries/keeply-linux-x64.sha256
+            binaries/keeply-macos-x64
+            binaries/keeply-macos-x64.sha256
+            binaries/keeply-macos-arm64
+            binaries/keeply-macos-arm64.sha256
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
