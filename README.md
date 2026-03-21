@@ -41,16 +41,12 @@ Generate an API key in the Keeply web app under **Settings → API Keys**. Your 
 | `read_bookmarks`  | `list`, `get`, `search`        |
 | `create_bookmark` | `add`                          |
 | `update_bookmark` | `update`                       |
-| `delete_bookmark` | `delete`                       |
 | `read_folders`    | `folders`, `--folder` filters  |
 | `search_bookmarks`| `search`                       |
 
 ```bash
 # Connect to Keeply (verifies your key before saving)
 keeply config set-key <your-api-key>
-
-# For local development
-keeply config set-key <your-api-key> --url http://localhost:3000/api
 
 # Check current config
 keeply config show
@@ -208,11 +204,9 @@ keeply tags --json
 Manage CLI configuration.
 
 ```bash
-keeply config set-key <api-key>              # Set API key (verifies first)
-keeply config set-key <api-key> --url <url>  # Set key + custom API URL
-keeply config set-url <url>                  # Update API URL only
-keeply config show                           # Show current config
-keeply config clear                          # Remove stored API key
+keeply config set-key <api-key>  # Set API key (verifies first)
+keeply config show               # Show current config
+keeply config clear              # Remove stored API key
 ```
 
 ---
@@ -282,4 +276,4 @@ When creating an API key in Keeply, select the scopes you need:
 | `add` | `create_bookmark` |
 | `update` | `update_bookmark` |
 | `folders` | `read_folders` |
-| `tags` | `read_bookmarks` (via sidebar-data) |
+| `tags` | `read_bookmarks` |
