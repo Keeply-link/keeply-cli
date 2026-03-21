@@ -29,13 +29,15 @@ jobs:
         run: npm run build:bundle
 
       - name: Compile binaries
-        run: npx pkg bundle/keeply.cjs --targets node18-linux-x64,node18-macos-x64,node18-macos-arm64 --output-path binaries/ --compress GZip
+        run: |
+          mkdir -p binaries
+          ./node_modules/.bin/pkg bundle/keeply.cjs --targets node18-linux-x64,node18-macos-x64,node18-macos-arm64 --output-path binaries/ --compress GZip
+          ls -la binaries/
 
       - name: Rename binaries
         run: |
-          mv binaries/keeply-linux binaries/keeply-linux-x64    || true
-          mv binaries/keeply-macos binaries/keeply-macos-x64    || true
-          mv binaries/keeply-macos-arm64 binaries/keeply-macos-arm64 || true
+          [ -f binaries/keeply-linux ] && mv binaries/keeply-linux binaries/keeply-linux-x64 || true
+          [ -f binaries/keeply-macos ] && mv binaries/keeply-macos binaries/keeply-macos-x64 || true
           ls -la binaries/
 
       - name: Compute checksums
