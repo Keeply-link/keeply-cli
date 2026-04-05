@@ -7,6 +7,7 @@ export interface Bookmark {
   archived: boolean;
   deletedAt?: string | null;
   folderId?: string | null;
+  folder?: { id: string; name: string } | null;
   tags: { tag: { id: string; name: string } }[];
   createdAt: string;
   updatedAt: string;

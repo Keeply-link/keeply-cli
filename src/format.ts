@@ -16,6 +16,7 @@ export function formatBookmark(b: Bookmark, index?: number): string {
     const tagStr = b.tags.map((t) => chalk.magenta(`#${t.tag.name}`)).join(' ');
     meta.push(tagStr);
   }
+  if (b.folder) meta.push(chalk.blue(`/${b.folder.name}`));
   if (b.archived) meta.push(chalk.yellow('[archived]'));
   if (meta.length > 0) lines.push(`   ${meta.join('  ')}`);
 
