@@ -21,6 +21,10 @@ export function registerConfigCommands(program: Command): void {
         process.stdout.write('\n');
         printSuccess(`Connected as ${chalk.bold(user.email)}${user.isPro ? chalk.cyan(' (Pro)') : ''}`);
         console.log(chalk.dim(`Config saved to ${conf.path}`));
+        if (!conf.get('telemetryNoticeSeen')) {
+          console.log(chalk.dim('\n  Keeply CLI sends the command name, version, and platform after each run.\n  No URLs, arguments, or personal data are sent.\n  To opt out: keeply config telemetry off\n'));
+          conf.set('telemetryNoticeSeen', true);
+        }
       } catch (err) {
         process.stdout.write('\n');
         printError(err instanceof Error ? err.message : 'Failed to verify key');
@@ -43,5 +47,17 @@ export function registerConfigCommands(program: Command): void {
     .action(() => {
       conf.set('apiKey', '');
       printSuccess('API key cleared');
+    });
+
+  config
+    .command('telemetry <state>')
+    .description('Enable or disable usage telemetry (on/off)')
+    .action((state: string) => {
+      if (state !== 'on' && state !== 'off') {
+        printError('Usage: keeply config telemetry on|off');
+        process.exit(1);
+      }
+      conf.set('telemetryEnabled', state === 'on');
+      printSuccess(`Telemetry ${state === 'on' ? 'enabled' : 'disabled'}`);
     });
 }

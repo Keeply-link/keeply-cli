@@ -92,7 +92,7 @@ keeply list --json                   # Raw JSON output
 
 ### `keeply search <query>`
 
-Full-text search across titles, URLs, descriptions, and notes.
+Search across titles, URLs, descriptions, and notes.
 
 ```bash
 keeply search "rust async"

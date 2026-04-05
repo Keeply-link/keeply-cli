@@ -7,6 +7,8 @@ interface Schema {
   apiUrl: string;
   updateLastChecked: number;
   updateLatestVersion: string;
+  telemetryEnabled: boolean;
+  telemetryNoticeSeen: boolean;
 }
 
 export const conf = new Conf<Schema>({
@@ -17,6 +19,8 @@ export const conf = new Conf<Schema>({
     apiUrl: 'https://api.keeply.tools',
     updateLastChecked: 0,
     updateLatestVersion: '',
+    telemetryEnabled: true,
+    telemetryNoticeSeen: false,
   },
 });
 
@@ -35,7 +39,7 @@ export function getConfig(): ApiConfig {
 export function requireConfig(): ApiConfig {
   const config = getConfig();
   if (!config.apiKey) {
-    console.error('Not configured. Run: keeply config set-key <api-key>');
+    console.error('Not configured. Run: keeply login  (or: keeply config set-key <api-key>)');
     process.exit(1);
   }
   return config;
