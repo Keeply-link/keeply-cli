@@ -28,6 +28,7 @@ export function registerLoginCommand(program: Command) {
         conf.set('apiKey', apiKey);
         process.stdout.write(chalk.green('\nLogged in successfully.\n'));
         process.stdout.write(chalk.dim('Run: keeply list\n'));
+        process.exit(0);
       } catch (err) {
         process.stderr.write(chalk.red(`\nLogin failed: ${err instanceof Error ? err.message : String(err)}\n`));
         process.exit(1);
