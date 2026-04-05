@@ -4,6 +4,8 @@ Command-line interface for [Keeply](https://keeply.tools) — read, save, search
 
 Designed to work great standalone and as a data source for AI agents and shell scripts.
 
+> **Requires Keeply Plus.** CLI access is a Plus-plan feature.
+
 ---
 
 ## Installation
@@ -34,23 +36,18 @@ npm link
 
 ## Setup
 
-Generate an API key in the Keeply web app under **Settings → API Keys**. Your key needs at minimum these scopes:
+```bash
+keeply login
+```
 
-| Scope              | Used by                                    |
-| ------------------ | ------------------------------------------ |
-| `read_bookmarks`   | `list`, `get`                              |
-| `create_bookmark`  | `add`                                      |
-| `update_bookmark`  | `update`                                   |
-| `read_folders`     | `folders`, `--folder` filters              |
-| `search_bookmarks` | `search`                                   |
-| `read_tags`        | `tags`, `add --tags`, `update --tags`      |
+This opens your browser to authenticate with your Keeply account. Once you approve, your session is saved automatically. Requires a Keeply Plus account.
 
 ```bash
-# Connect to Keeply (verifies your key before saving)
-keeply config set-key <your-api-key>
-
-# Check current config
+# Check what's stored
 keeply config show
+
+# For CI / non-interactive environments, set an API key directly
+keeply config set-key <your-api-key>
 ```
 
 Config is stored at `~/.config/keeply-cli/config.json`.
@@ -58,6 +55,17 @@ Config is stored at `~/.config/keeply-cli/config.json`.
 ---
 
 ## Commands
+
+### `keeply login`
+
+Authenticate via browser. Opens `app.keeply.tools` to complete the OAuth flow, then saves your credentials locally.
+
+```bash
+keeply login           # Open browser and authenticate
+keeply login --force   # Re-authenticate even if already logged in
+```
+
+---
 
 ### `keeply list` · `keeply ls`
 
@@ -143,7 +151,7 @@ keeply add https://example.com --json  # Returns created bookmark as JSON
 | `--tags <tags>` | Comma-separated tag names (must already exist in Keeply) |
 | `--json` | Output created bookmark as JSON |
 
-> **Note:** Tags must already exist in your Keeply account. Create new tags in the web app, browser extension, or via `POST /tags` with the `write_tags` scope.
+> **Note:** Tags must already exist in your Keeply account. Create new tags in the web app or browser extension.
 
 ---
 
@@ -205,16 +213,16 @@ keeply tags --json
 Manage CLI configuration.
 
 ```bash
-keeply config set-key <api-key>  # Set API key (verifies first)
+keeply config set-key <api-key>  # Set an API key manually (for CI/scripts)
 keeply config show               # Show current config
-keeply config clear              # Remove stored API key
+keeply config clear              # Remove stored credentials
 ```
 
 ---
 
 ## Using with AI agents
 
-All commands support `--json` output for clean, machine-readable data. This makes it easy to pipe bookmarks into any AI agent or script.
+All commands support `--json` output for clean, machine-readable data.
 
 ```bash
 # Give an AI agent your full bookmark list
@@ -263,18 +271,3 @@ keeply list --json | jq '[.[] | select(.updatedAt > "2026-01-01")]'
 ### JSON (`--json`)
 
 Standard JSON array of bookmark objects, suitable for piping to `jq`, AI agents, or any other tool.
-
----
-
-## API scopes reference
-
-When creating an API key in Keeply, select the scopes you need:
-
-| Command | Required scope |
-|---------|---------------|
-| `list`, `get` | `read_bookmarks` |
-| `search` | `search_bookmarks` |
-| `add` | `create_bookmark` (+ `read_tags` when using `--tags`) |
-| `update` | `update_bookmark` (+ `read_tags` when using `--tags`) |
-| `folders` | `read_folders` |
-| `tags` | `read_tags` |
