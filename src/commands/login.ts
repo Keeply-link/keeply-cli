@@ -38,8 +38,7 @@ export function registerLoginCommand(program: Command) {
 async function runOAuthFlow(): Promise<string> {
   const { codeVerifier, codeChallenge, state } = generatePKCE();
 
-  // Start a local HTTP server on a random available port
-  const { server, port } = await startCallbackServer(state);
+  const { port, waitForCode } = await startCallbackServer(state);
   const redirectUri = `http://localhost:${port}/callback`;
 
   const authorizeUrl = new URL(`${APP_URL}/oauth/authorize`);
@@ -55,40 +54,27 @@ async function runOAuthFlow(): Promise<string> {
 
   openBrowser(authorizeUrl.toString());
 
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      server.close();
-      reject(new Error('Authorization timed out after 5 minutes.'));
-    }, 5 * 60 * 1000);
+  const timeout = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('Authorization timed out after 5 minutes.')), 5 * 60 * 1000),
+  );
 
-    server.on('auth_code', async (code: string) => {
-      clearTimeout(timeout);
-      server.close();
-
-      try {
-        const token = await exchangeCode(code, codeVerifier, redirectUri);
-        resolve(token);
-      } catch (err) {
-        reject(err);
-      }
-    });
-
-    server.on('auth_denied', () => {
-      clearTimeout(timeout);
-      server.close();
-      reject(new Error('Authorization denied.'));
-    });
-  });
+  const code = await Promise.race([waitForCode, timeout]);
+  return exchangeCode(code, codeVerifier);
 }
 
-function startCallbackServer(expectedState: string): Promise<{ server: ReturnType<typeof createServer> & { on(event: 'auth_code', cb: (code: string) => void): void; on(event: 'auth_denied', cb: () => void): void }; port: number }> {
-  return new Promise((resolve, reject) => {
-    const emitter = Object.assign(createServer((req, res) => {
-      const url = new URL(req.url ?? '/', `http://localhost`);
-      if (url.pathname !== '/callback') {
-        res.end();
-        return;
-      }
+function startCallbackServer(expectedState: string): Promise<{ port: number; waitForCode: Promise<string> }> {
+  return new Promise((resolveSetup, rejectSetup) => {
+    let resolveCode!: (code: string) => void;
+    let rejectCode!: (err: Error) => void;
+
+    const waitForCode = new Promise<string>((res, rej) => {
+      resolveCode = res;
+      rejectCode = rej;
+    });
+
+    const server = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      if (url.pathname !== '/callback') { res.end(); return; }
 
       const code = url.searchParams.get('code');
       const state = url.searchParams.get('state');
@@ -96,41 +82,29 @@ function startCallbackServer(expectedState: string): Promise<{ server: ReturnTyp
 
       res.writeHead(200, { 'Content-Type': 'text/html' });
       res.end('<html><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>Connected! You can close this tab.</h2></body></html>');
+      server.close();
 
-      if (state !== expectedState) {
-        emitter.emit('auth_denied');
-        return;
+      if (state !== expectedState || error || !code) {
+        rejectCode(new Error('Authorization denied.'));
+      } else {
+        resolveCode(code);
       }
-
-      if (error || !code) {
-        emitter.emit('auth_denied');
-        return;
-      }
-
-      emitter.emit('auth_code', code);
-    }), require('events').prototype);
-
-    emitter.listen(0, '127.0.0.1', () => {
-      const addr = emitter.address() as { port: number };
-      resolve({ server: emitter as any, port: addr.port });
     });
 
-    emitter.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address() as { port: number };
+      resolveSetup({ port: addr.port, waitForCode });
+    });
+
+    server.on('error', rejectSetup);
   });
 }
 
-async function exchangeCode(code: string, codeVerifier: string, redirectUri: string): Promise<string> {
-  const body = {
-    code,
-    codeVerifier,
-    clientId: 'cli',
-    hostname: hostname(),
-  };
-
+async function exchangeCode(code: string, codeVerifier: string): Promise<string> {
   const res = await fetch(`${API_URL}/oauth/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ code, codeVerifier, clientId: 'cli', hostname: hostname() }),
   });
 
   if (!res.ok) {
@@ -143,10 +117,9 @@ async function exchangeCode(code: string, codeVerifier: string, redirectUri: str
 }
 
 function openBrowser(url: string) {
-  const platform = process.platform;
   const cmd =
-    platform === 'darwin' ? `open "${url}"` :
-    platform === 'win32' ? `start "" "${url}"` :
+    process.platform === 'darwin' ? `open "${url}"` :
+    process.platform === 'win32' ? `start "" "${url}"` :
     `xdg-open "${url}"`;
   exec(cmd, (err) => {
     if (err) process.stderr.write(chalk.dim('Could not open browser automatically.\n'));
