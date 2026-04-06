@@ -1,6 +1,6 @@
-import { conf } from './config.js';
+import { conf } from "./config.js";
 
-const NPM_REGISTRY_URL = 'https://registry.npmjs.org/@keeply-link/cli/latest';
+const NPM_REGISTRY_URL = "https://registry.npmjs.org/@keeply-link/cli/latest";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 
 async function fetchLatestVersion(): Promise<string | null> {
@@ -16,8 +16,8 @@ async function fetchLatestVersion(): Promise<string | null> {
   }
 }
 
-function isNewer(latest: string, current: string): boolean {
-  const parse = (v: string) => v.split('.').map(Number);
+export function isNewer(latest: string, current: string): boolean {
+  const parse = (v: string) => v.split(".").map(Number);
   const [lMaj, lMin, lPatch] = parse(latest);
   const [cMaj, cMin, cPatch] = parse(current);
   if (lMaj !== cMaj) return lMaj > cMaj;
@@ -25,10 +25,12 @@ function isNewer(latest: string, current: string): boolean {
   return lPatch > cPatch;
 }
 
-export async function checkForUpdate(currentVersion: string): Promise<string | null> {
+export async function checkForUpdate(
+  currentVersion: string,
+): Promise<string | null> {
   try {
-    const lastChecked = conf.get('updateLastChecked');
-    const cachedVersion = conf.get('updateLatestVersion');
+    const lastChecked = conf.get("updateLastChecked");
+    const cachedVersion = conf.get("updateLatestVersion");
     const now = Date.now();
 
     let latestVersion: string | null = null;
@@ -38,8 +40,8 @@ export async function checkForUpdate(currentVersion: string): Promise<string | n
     } else {
       latestVersion = await fetchLatestVersion();
       if (latestVersion) {
-        conf.set('updateLastChecked', now);
-        conf.set('updateLatestVersion', latestVersion);
+        conf.set("updateLastChecked", now);
+        conf.set("updateLatestVersion", latestVersion);
       }
     }
 
