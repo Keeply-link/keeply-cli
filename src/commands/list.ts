@@ -20,6 +20,7 @@ interface ListOptions {
   page: string;
   short: boolean;
   json: boolean;
+  urls: boolean;
 }
 
 export function registerListCommand(program: Command): void {
@@ -39,6 +40,7 @@ export function registerListCommand(program: Command): void {
     .option("-p, --page <n>", "Page number", "1")
     .option("-s, --short", "Compact one-line output")
     .option("--json", "Output raw JSON (for piping to AI agents)")
+    .option("--urls", "Output URLs only, one per line (for piping)")
     .action(async (opts: ListOptions) => {
       const { apiKey, apiUrl } = requireConfig();
       const api = new KeeplyApi(apiKey, apiUrl);
@@ -80,6 +82,12 @@ export function registerListCommand(program: Command): void {
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
           return opts.sort === "oldest" ? -diff : diff;
         });
+
+        // URLs-only output (no pagination)
+        if (opts.urls) {
+          bookmarks.forEach((b) => process.stdout.write(b.url + "\n"));
+          return;
+        }
 
         // JSON output (no pagination)
         if (opts.json) {
