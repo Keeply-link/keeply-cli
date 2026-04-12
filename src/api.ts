@@ -4,7 +4,14 @@ import type {
   Tag,
   CreateBookmarkPayload,
   UpdateBookmarkPayload,
-} from './types.js';
+} from "./types.js";
+
+interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
 
 export class KeeplyApi {
   constructor(
@@ -14,18 +21,23 @@ export class KeeplyApi {
 
   private get headers() {
     return {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: `ApiKey ${this.apiKey}`,
     };
   }
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
-    const url = `${this.baseUrl.replace(/\/$/, '')}${path}`;
-    const res = await fetch(url, { ...init, headers: { ...this.headers, ...init?.headers } });
+    const url = `${this.baseUrl.replace(/\/$/, "")}${path}`;
+    const res = await fetch(url, {
+      ...init,
+      headers: { ...this.headers, ...init?.headers },
+    });
 
     if (!res.ok) {
-      const body = await res.json().catch(() => ({})) as { message?: string };
-      const msg = Array.isArray(body.message) ? body.message.join(', ') : (body.message ?? `HTTP ${res.status}`);
+      const body = (await res.json().catch(() => ({}))) as { message?: string };
+      const msg = Array.isArray(body.message)
+        ? body.message.join(", ")
+        : (body.message ?? `HTTP ${res.status}`);
       throw new Error(msg);
     }
 
@@ -35,13 +47,15 @@ export class KeeplyApi {
   }
 
   async whoami(): Promise<{ email: string; name?: string; isPro: boolean }> {
-    return this.request('/users/me');
+    return this.request("/users/me");
   }
 
   // Bookmarks
-  async listBookmarks(includeDeleted = false): Promise<Bookmark[]> {
-    const qs = includeDeleted ? '?includeDeleted=true' : '';
-    return this.request(`/bookmarks${qs}`);
+  async listBookmarks(): Promise<Bookmark[]> {
+    const res = await this.request<PaginatedResponse<Bookmark>>(
+      "/bookmarks?limit=500",
+    );
+    return res.data;
   }
 
   async getBookmark(id: string): Promise<Bookmark> {
@@ -53,31 +67,36 @@ export class KeeplyApi {
   }
 
   async createBookmark(payload: CreateBookmarkPayload): Promise<Bookmark> {
-    return this.request('/bookmarks', {
-      method: 'POST',
+    return this.request("/bookmarks", {
+      method: "POST",
       body: JSON.stringify(payload),
     });
   }
 
-  async updateBookmark(id: string, payload: UpdateBookmarkPayload): Promise<Bookmark> {
+  async updateBookmark(
+    id: string,
+    payload: UpdateBookmarkPayload,
+  ): Promise<Bookmark> {
     return this.request(`/bookmarks/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(payload),
     });
   }
 
   async searchBookmarks(query: string): Promise<Bookmark[]> {
-    const res = await this.request<{ hits: Bookmark[] }>(`/search?q=${encodeURIComponent(query)}`);
+    const res = await this.request<{ hits: Bookmark[] }>(
+      `/search?q=${encodeURIComponent(query)}`,
+    );
     return res.hits;
   }
 
   // Folders
   async listFolders(): Promise<Folder[]> {
-    return this.request('/folders');
+    return this.request("/folders");
   }
 
   // Tags
   async listTags(): Promise<Tag[]> {
-    return this.request('/tags');
+    return this.request("/tags");
   }
 }

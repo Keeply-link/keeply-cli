@@ -1,6 +1,6 @@
 {
   "name": "@keeply-link/cli",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "Keeply CLI — read, save, and manage your bookmarks from the terminal",
   "type": "module",
   "bin": {
