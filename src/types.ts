@@ -16,6 +16,7 @@ export interface Bookmark {
 export interface Folder {
   id: string;
   name: string;
+  color?: string | null;
   _count?: { bookmarks: number };
 }
 
@@ -24,7 +25,6 @@ export interface Tag {
   name: string;
   count: number;
 }
-
 
 export interface CreateBookmarkPayload {
   url: string;
