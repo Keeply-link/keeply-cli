@@ -33,6 +33,7 @@ export interface CreateBookmarkPayload {
   note?: string;
   folderId?: string;
   tagIds?: string[];
+  force?: boolean;
 }
 
 export interface UpdateBookmarkPayload {
