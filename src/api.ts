@@ -33,6 +33,17 @@ export class KeeplyApi {
       headers: { ...this.headers, ...init?.headers },
     });
 
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        existingTitle?: string;
+      };
+      const title = body.existingTitle ? ` as "${body.existingTitle}"` : "";
+      throw new Error(
+        `This URL is already saved${title}. Use --force to save anyway.`,
+      );
+    }
+
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { message?: string };
       const msg = Array.isArray(body.message)
