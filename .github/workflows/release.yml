@@ -100,6 +100,11 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+      - name: Download release checksums
+        run: gh release download ${{ github.ref_name }} --pattern '*.sha256' --dir checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Update Homebrew formula
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
@@ -107,7 +112,6 @@ jobs:
         run: |
           VERSION=${GITHUB_REF_NAME#v}
 
-          gh release download ${{ github.ref_name }} --pattern '*.sha256' --dir checksums
           SHA_ARM64=$(awk '{print $1}' checksums/keeply-macos-arm64.sha256)
           SHA_X64=$(awk '{print $1}' checksums/keeply-macos-x64.sha256)
           SHA_LINUX=$(awk '{print $1}' checksums/keeply-linux-x64.sha256)
