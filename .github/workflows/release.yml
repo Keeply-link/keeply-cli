@@ -6,8 +6,22 @@ on:
       - 'v*'
 
 jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create GitHub Release
+        run: gh release create ${{ github.ref_name }} --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
     name: Build ${{ matrix.binary }}
+    needs: create-release
+    permissions:
+      contents: write
     strategy:
       matrix:
         include:
@@ -52,16 +66,14 @@ jobs:
           else
             shasum -a 256 ${{ matrix.binary }} > ${{ matrix.binary }}.sha256
           fi
-          cat ${{ matrix.binary }}.sha256
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.binary }}
-          path: binaries/
-          retention-days: 1
+      - name: Upload to release
+        run: gh release upload ${{ github.ref_name }} binaries/${{ matrix.binary }} binaries/${{ matrix.binary }}.sha256
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  release:
-    name: Release
+  publish:
+    name: Publish
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -82,26 +94,6 @@ jobs:
       - name: Build TypeScript
         run: npm run build
 
-      - name: Download all binaries
-        uses: actions/download-artifact@v4
-        with:
-          path: binaries
-          merge-multiple: true
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            binaries/keeply-linux-x64
-            binaries/keeply-linux-x64.sha256
-            binaries/keeply-macos-x64
-            binaries/keeply-macos-x64.sha256
-            binaries/keeply-macos-arm64
-            binaries/keeply-macos-arm64.sha256
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Publish to npm
         run: npm publish --access public
         continue-on-error: true
@@ -114,9 +106,11 @@ jobs:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           VERSION=${GITHUB_REF_NAME#v}
-          SHA_ARM64=$(awk '{print $1}' binaries/keeply-macos-arm64.sha256)
-          SHA_X64=$(awk '{print $1}' binaries/keeply-macos-x64.sha256)
-          SHA_LINUX=$(awk '{print $1}' binaries/keeply-linux-x64.sha256)
+
+          gh release download ${{ github.ref_name }} --pattern '*.sha256' --dir checksums
+          SHA_ARM64=$(awk '{print $1}' checksums/keeply-macos-arm64.sha256)
+          SHA_X64=$(awk '{print $1}' checksums/keeply-macos-x64.sha256)
+          SHA_LINUX=$(awk '{print $1}' checksums/keeply-linux-x64.sha256)
 
           git clone https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/keeply-link/homebrew-keeply.git
           cd homebrew-keeply
