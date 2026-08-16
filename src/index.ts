@@ -11,6 +11,7 @@ import { registerUpdateCommand } from './commands/update.js';
 import { registerSearchCommand } from './commands/search.js';
 import { registerFoldersCommand } from './commands/folders.js';
 import { registerTagsCommand } from './commands/tags.js';
+import { registerExportCommand } from './commands/export.js';
 import { checkForUpdate } from './update-check.js';
 import { sendTelemetry } from './telemetry.js';
 
@@ -19,10 +20,7 @@ const { version } = require('../package.json') as { version: string };
 
 const program = new Command();
 
-program
-  .name('keeply')
-  .description('Keeply CLI — manage your bookmarks from the terminal')
-  .version(version);
+program.name('keeply').description('Keeply CLI — manage your bookmarks from the terminal').version(version);
 
 registerLoginCommand(program);
 registerConfigCommands(program);
@@ -33,6 +31,7 @@ registerUpdateCommand(program);
 registerSearchCommand(program);
 registerFoldersCommand(program);
 registerTagsCommand(program);
+registerExportCommand(program);
 
 program.hook('postAction', async (_thisCommand, actionCommand) => {
   // Build full command path, e.g. "config set-key", "list", "add"
@@ -44,14 +43,11 @@ program.hook('postAction', async (_thisCommand, actionCommand) => {
   }
   const commandPath = parts.join(' ');
 
-  const [, updateResult] = await Promise.allSettled([
-    sendTelemetry(commandPath, version),
-    checkForUpdate(version),
-  ]);
+  const [, updateResult] = await Promise.allSettled([sendTelemetry(commandPath, version), checkForUpdate(version)]);
 
   if (updateResult.status === 'fulfilled' && updateResult.value) {
-    console.log(chalk.yellow(`\n  Update available: ${version} → ${updateResult.value}`));
-    console.log(chalk.dim('  brew upgrade keeply  or  npm install -g @keeply-link/cli\n'));
+    console.error(chalk.yellow(`\n  Update available: ${version} → ${updateResult.value}`));
+    console.error(chalk.dim('  brew upgrade keeply  or  npm install -g @keeply-link/cli\n'));
   }
 });
 
