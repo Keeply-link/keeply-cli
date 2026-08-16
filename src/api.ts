@@ -1,10 +1,4 @@
-import type {
-  Bookmark,
-  Folder,
-  Tag,
-  CreateBookmarkPayload,
-  UpdateBookmarkPayload,
-} from "./types.js";
+import type { Bookmark, Folder, Tag, CreateBookmarkPayload, UpdateBookmarkPayload } from './types.js';
 
 interface PaginatedResponse<T> {
   data: T[];
@@ -21,13 +15,13 @@ export class KeeplyApi {
 
   private get headers() {
     return {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
       Authorization: `ApiKey ${this.apiKey}`,
     };
   }
 
-  private async request<T>(path: string, init?: RequestInit): Promise<T> {
-    const url = `${this.baseUrl.replace(/\/$/, "")}${path}`;
+  private async requestRaw(path: string, init?: RequestInit): Promise<Response> {
+    const url = `${this.baseUrl.replace(/\/$/, '')}${path}`;
     const res = await fetch(url, {
       ...init,
       headers: { ...this.headers, ...init?.headers },
@@ -38,34 +32,33 @@ export class KeeplyApi {
         message?: string;
         existingTitle?: string;
       };
-      const title = body.existingTitle ? ` as "${body.existingTitle}"` : "";
-      throw new Error(
-        `This URL is already saved${title}. Use --force to save anyway.`,
-      );
+      const title = body.existingTitle ? ` as "${body.existingTitle}"` : '';
+      throw new Error(`This URL is already saved${title}. Use --force to save anyway.`);
     }
 
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { message?: string };
-      const msg = Array.isArray(body.message)
-        ? body.message.join(", ")
-        : (body.message ?? `HTTP ${res.status}`);
+      const msg = Array.isArray(body.message) ? body.message.join(', ') : (body.message ?? `HTTP ${res.status}`);
       throw new Error(msg);
     }
 
+    return res;
+  }
+
+  private async request<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await this.requestRaw(path, init);
     // 204 No Content
     if (res.status === 204) return undefined as T;
     return res.json() as Promise<T>;
   }
 
   async whoami(): Promise<{ email: string; name?: string; isPro: boolean }> {
-    return this.request("/users/me");
+    return this.request('/users/me');
   }
 
   // Bookmarks
   async listBookmarks(): Promise<Bookmark[]> {
-    const res = await this.request<PaginatedResponse<Bookmark>>(
-      "/bookmarks?limit=500",
-    );
+    const res = await this.request<PaginatedResponse<Bookmark>>('/bookmarks?limit=500');
     return res.data;
   }
 
@@ -78,36 +71,39 @@ export class KeeplyApi {
   }
 
   async createBookmark(payload: CreateBookmarkPayload): Promise<Bookmark> {
-    return this.request("/bookmarks", {
-      method: "POST",
+    return this.request('/bookmarks', {
+      method: 'POST',
       body: JSON.stringify(payload),
     });
   }
 
-  async updateBookmark(
-    id: string,
-    payload: UpdateBookmarkPayload,
-  ): Promise<Bookmark> {
+  async updateBookmark(id: string, payload: UpdateBookmarkPayload): Promise<Bookmark> {
     return this.request(`/bookmarks/${id}`, {
-      method: "PATCH",
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
   }
 
   async searchBookmarks(query: string): Promise<Bookmark[]> {
-    const res = await this.request<{ hits: Bookmark[] }>(
-      `/search?q=${encodeURIComponent(query)}`,
-    );
+    const res = await this.request<{ hits: Bookmark[] }>(`/search?q=${encodeURIComponent(query)}`);
     return res.hits;
   }
 
   // Folders
   async listFolders(): Promise<Folder[]> {
-    return this.request("/folders");
+    return this.request('/folders');
   }
 
   // Tags
   async listTags(): Promise<Tag[]> {
-    return this.request("/tags");
+    return this.request('/tags');
+  }
+
+  // Export
+  async exportBookmarks(format: 'json' | 'html', includeTrashed?: boolean): Promise<string> {
+    const qs = includeTrashed ? '?includeTrashed=true' : '';
+    const path = format === 'html' ? `/bookmarks/export/html${qs}` : `/bookmarks/export${qs}`;
+    const res = await this.requestRaw(path);
+    return res.text();
   }
 }

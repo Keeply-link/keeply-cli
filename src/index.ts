@@ -46,8 +46,8 @@ program.hook('postAction', async (_thisCommand, actionCommand) => {
   const [, updateResult] = await Promise.allSettled([sendTelemetry(commandPath, version), checkForUpdate(version)]);
 
   if (updateResult.status === 'fulfilled' && updateResult.value) {
-    console.log(chalk.yellow(`\n  Update available: ${version} → ${updateResult.value}`));
-    console.log(chalk.dim('  brew upgrade keeply  or  npm install -g @keeply-link/cli\n'));
+    console.error(chalk.yellow(`\n  Update available: ${version} → ${updateResult.value}`));
+    console.error(chalk.dim('  brew upgrade keeply  or  npm install -g @keeply-link/cli\n'));
   }
 });
 
