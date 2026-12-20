@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # 0 disables version-update PRs. Security-update PRs still open.
+    open-pull-requests-limit: 0
+    groups:
+      # All security updates for this repo arrive as one PR, so a burst of
+      # advisories is one CI run, one review and one deploy (MAD-278).
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
