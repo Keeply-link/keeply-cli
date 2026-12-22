@@ -10,9 +10,9 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "start": "node dist/index.js",
-    "build:bundle": "esbuild dist/index.js --bundle --platform=node --target=node18 --format=cjs --outfile=bundle/keeply.cjs",
-    "build:binary": "npm run build && npm run build:bundle && pkg bundle/keeply.cjs --targets node18-linux-x64,node18-macos-x64,node18-macos-arm64 --output-path binaries/ --compress GZip",
-    "build:binary:local": "npm run build && npm run build:bundle && pkg bundle/keeply.cjs --targets node18-macos-arm64 --output-path binaries/",
+    "build:bundle": "esbuild dist/index.js --bundle --platform=node --target=node26 --format=cjs --define:__KEEPLY_VERSION__=\\\"$npm_package_version\\\" --log-override:empty-import-meta=silent --outfile=bundle/keeply.cjs",
+    "build:binary": "npm run build && npm run build:bundle && pkg bundle/keeply.cjs --targets node26-linux-x64,node26-macos-x64,node26-macos-arm64 --output-path binaries/ --compress GZip",
+    "build:binary:local": "npm run build && npm run build:bundle && pkg bundle/keeply.cjs --targets node26-macos-arm64 --output-path binaries/",
     "prepare": "husky",
     "test": "vitest run"
   },
@@ -30,8 +30,8 @@
     ]
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@yao-pkg/pkg": "^5.12.0",
+    "@types/node": "^26.0.0",
+    "@yao-pkg/pkg": "^6.27.0",
     "esbuild": "^0.28.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",
@@ -40,7 +40,7 @@
     "vitest": "^4.1.2"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=26"
   },
   "files": [
     "dist/",

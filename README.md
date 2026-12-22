@@ -17,13 +17,13 @@ brew tap keeply-link/keeply
 brew install keeply
 ```
 
-### npm (requires Node.js 18+)
+### npm (requires Node.js 26+)
 
 ```bash
 npm install -g @keeply-link/cli
 ```
 
-### From source
+### From source (requires Node.js 26+)
 
 ```bash
 git clone https://github.com/keeply-link/keeply-cli
