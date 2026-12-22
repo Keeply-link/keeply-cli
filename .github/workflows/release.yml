@@ -4,16 +4,64 @@ on:
   push:
     tags:
       - 'v*'
+  # A manual run only does the preflight: use it to test the logins without releasing.
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
+  # Everything that can go wrong with the version or the logins, before anything is public.
+  preflight:
+    name: Preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches package.json
+        if: github.event_name == 'push'
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
+
+      - name: npm trusted publisher works
+        if: always()
+        run: |
+          ID_TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | jq -r .value)
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $ID_TOKEN" \
+            "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@keeply-link%2fcli")
+          echo "npm token exchange: HTTP $STATUS"
+          case "$STATUS" in
+            2*) ;;
+            *) echo "::error::npm does not trust this workflow. Check Settings > Trusted publishing on npmjs.com."; exit 1 ;;
+          esac
+
+      - name: Homebrew tap token works
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if ! gh pr list --repo Keeply-link/homebrew-keeply --limit 1 >/dev/null \
+            || ! git clone -q "https://x-access-token:${GH_TOKEN}@github.com/Keeply-link/homebrew-keeply.git" tap \
+            || ! git -C tap push --dry-run origin HEAD:refs/heads/preflight; then
+            echo "::error::HOMEBREW_TAP_TOKEN is expired or cannot write to homebrew-keeply."
+            exit 1
+          fi
+
   create-release:
+    needs: preflight
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Create GitHub Release
-        run: gh release create ${{ github.ref_name }} --generate-notes
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -58,6 +106,9 @@ jobs:
           mkdir -p binaries
           ./node_modules/.bin/pkg bundle/keeply.cjs --targets ${{ matrix.target }} --output binaries/${{ matrix.binary }}
 
+      - name: Run binary
+        run: test "$(./binaries/${{ matrix.binary }} --version)" = "${GITHUB_REF_NAME#v}"
+
       - name: Compute checksum
         run: |
           cd binaries
@@ -68,16 +119,18 @@ jobs:
           fi
 
       - name: Upload to release
-        run: gh release upload ${{ github.ref_name }} binaries/${{ matrix.binary }} binaries/${{ matrix.binary }}.sha256
+        run: gh release upload ${{ github.ref_name }} binaries/${{ matrix.binary }} binaries/${{ matrix.binary }}.sha256 --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  publish:
-    name: Publish
+  npm:
+    name: Publish to npm
     needs: build
     runs-on: ubuntu-latest
+    # Trusted publishing: npm accepts this workflow's OIDC identity, there is no npm token.
     permissions:
-      contents: write
+      contents: read
+      id-token: write
 
     steps:
       - uses: actions/checkout@v4
@@ -95,14 +148,25 @@ jobs:
         run: npm run build
 
       - name: Publish to npm
-        run: npm publish --access public
-        continue-on-error: true
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if npm view "@keeply-link/cli@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep -q .; then
+            echo "Already on npm, nothing to publish."
+          else
+            npm publish --access public
+          fi
 
+  homebrew:
+    name: Update Homebrew formula
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
       - name: Download release checksums
         run: gh release download ${{ github.ref_name }} --pattern '*.sha256' --dir checksums
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update Homebrew formula
@@ -116,7 +180,7 @@ jobs:
           SHA_X64=$(awk '{print $1}' checksums/keeply-macos-x64.sha256)
           SHA_LINUX=$(awk '{print $1}' checksums/keeply-linux-x64.sha256)
 
-          git clone https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/keeply-link/homebrew-keeply.git
+          git clone https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/Keeply-link/homebrew-keeply.git
           cd homebrew-keeply
 
           git config user.name "github-actions[bot]"
@@ -144,10 +208,15 @@ jobs:
 
           git add Formula/keeply.rb
           git commit -m "keeply ${VERSION}"
-          git push origin bump/v${VERSION}
+          git push --force origin bump/v${VERSION}
+
+          if gh pr list --repo Keeply-link/homebrew-keeply --head "bump/v${VERSION}" --json number --jq '.[].number' | grep -q .; then
+            echo "The formula PR is already open."
+            exit 0
+          fi
 
           gh pr create \
-            --repo keeply-link/homebrew-keeply \
+            --repo Keeply-link/homebrew-keeply \
             --title "keeply ${VERSION}" \
             --body "Automated formula update for keeply ${VERSION}." \
             --base main \
