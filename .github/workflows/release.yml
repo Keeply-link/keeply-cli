@@ -26,13 +26,13 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            target: node18-linux-x64
+            target: node26-linux-x64
             binary: keeply-linux-x64
-          - os: macos-latest
-            target: node18-macos-x64
+          - os: macos-15-intel
+            target: node26-macos-x64
             binary: keeply-macos-x64
           - os: macos-latest
-            target: node18-macos-arm64
+            target: node26-macos-arm64
             binary: keeply-macos-arm64
     runs-on: ${{ matrix.os }}
 
@@ -41,7 +41,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '26'
           cache: 'npm'
 
       - name: Install dependencies
@@ -84,7 +84,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '26'
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
 

@@ -14,8 +14,14 @@ import { registerTagsCommand } from './commands/tags.js';
 import { checkForUpdate } from './update-check.js';
 import { sendTelemetry } from './telemetry.js';
 
-const require = createRequire(import.meta.url);
-const { version } = require('../package.json') as { version: string };
+// Set by `build:bundle`. The standalone binary is CommonJS, where `import.meta.url`
+// is empty and there is no package.json to read.
+declare const __KEEPLY_VERSION__: string | undefined;
+
+const version =
+  typeof __KEEPLY_VERSION__ === 'string'
+    ? __KEEPLY_VERSION__
+    : (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 
 const program = new Command();
 

@@ -11,8 +11,48 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm test
+
+  # release.yml only runs on a real release, so build and start the binaries here too.
+  # Keep the matrix and the build commands in step with release.yml.
+  binary:
+    name: Binary ${{ matrix.binary }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: node26-linux-x64
+            binary: keeply-linux-x64
+          - os: macos-15-intel
+            target: node26-macos-x64
+            binary: keeply-macos-x64
+          - os: macos-latest
+            target: node26-macos-arm64
+            binary: keeply-macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build TypeScript
+        run: npm run build
+      - name: Bundle with esbuild
+        run: npm run build:bundle
+      - name: Compile binary
+        run: |
+          mkdir -p binaries
+          ./node_modules/.bin/pkg bundle/keeply.cjs --targets ${{ matrix.target }} --output binaries/${{ matrix.binary }}
+      - name: Run binary
+        run: |
+          test "$(./binaries/${{ matrix.binary }} --version)" = "$(node -p "require('./package.json').version")"
+          ./binaries/${{ matrix.binary }} --help
+          ls -l binaries
