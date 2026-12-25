@@ -1,4 +1,16 @@
+import chalk from 'chalk';
 import { conf } from './config.js';
+
+/** Tells the user about telemetry, once, when they connect their account. */
+export function showTelemetryNotice(): void {
+  if (conf.get('telemetryNoticeSeen')) return;
+  process.stdout.write(
+    chalk.dim(
+      '\n  Keeply CLI sends the command name, version, and platform after each run.\n  No URLs, arguments, or personal data are sent.\n  To opt out: keeply config telemetry off\n\n',
+    ),
+  );
+  conf.set('telemetryNoticeSeen', true);
+}
 
 export async function sendTelemetry(command: string, version: string): Promise<void> {
   if (!conf.get('telemetryEnabled')) return;

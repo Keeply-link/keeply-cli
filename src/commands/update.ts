@@ -37,8 +37,8 @@ export function registerUpdateCommand(program: Command): void {
         const payload: Record<string, unknown> = {};
 
         if (opts.url) payload.url = opts.url;
-        if (opts.title) payload.title = opts.title;
-        if (opts.note) payload.note = opts.note;
+        if (opts.title !== undefined) payload.title = opts.title;
+        if (opts.note !== undefined) payload.note = opts.note;
         if (opts.archive) payload.archived = true;
         if (opts.unarchive) payload.archived = false;
 

@@ -5,6 +5,7 @@ import { createServer } from 'http';
 import { exec } from 'child_process';
 import { hostname } from 'os';
 import { conf } from '../config.js';
+import { showTelemetryNotice } from '../telemetry.js';
 
 const APP_URL = 'https://app.keeply.tools';
 const API_URL = 'https://api.keeply.tools';
@@ -27,6 +28,7 @@ export function registerLoginCommand(program: Command) {
         const apiKey = await runOAuthFlow();
         conf.set('apiKey', apiKey);
         process.stdout.write(chalk.green('\nLogged in successfully.\n'));
+        showTelemetryNotice();
         process.exit(0);
       } catch (err) {
         process.stderr.write(chalk.red(`\nLogin failed: ${err instanceof Error ? err.message : String(err)}\n`));
@@ -62,7 +64,7 @@ async function runOAuthFlow(): Promise<string> {
   return exchangeCode(code, codeVerifier);
 }
 
-function startCallbackServer(expectedState: string): Promise<{ port: number; waitForCode: Promise<string> }> {
+export function startCallbackServer(expectedState: string): Promise<{ port: number; waitForCode: Promise<string> }> {
   return new Promise((resolveSetup, rejectSetup) => {
     let resolveCode!: (code: string) => void;
     let rejectCode!: (err: Error) => void;
@@ -80,11 +82,14 @@ function startCallbackServer(expectedState: string): Promise<{ port: number; wai
       const state = url.searchParams.get('state');
       const error = url.searchParams.get('error');
 
+      const denied = state !== expectedState || error || !code;
+      const message = denied ? 'Not connected. You can close this tab and try again.' : 'Connected! You can close this tab.';
+
       res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end('<html><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>Connected! You can close this tab.</h2></body></html>');
+      res.end(`<html><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>${message}</h2></body></html>`);
       server.close();
 
-      if (state !== expectedState || error || !code) {
+      if (denied) {
         rejectCode(new Error('Authorization denied.'));
       } else {
         resolveCode(code);

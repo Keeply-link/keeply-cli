@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import { conf, getConfig } from '../config.js';
 import { KeeplyApi } from '../api.js';
 import { printError, printSuccess } from '../format.js';
+import { showTelemetryNotice } from '../telemetry.js';
 
 export function registerConfigCommands(program: Command): void {
   const config = program.command('config').description('Manage CLI configuration');
@@ -21,10 +22,7 @@ export function registerConfigCommands(program: Command): void {
         process.stdout.write('\n');
         printSuccess(`Connected as ${chalk.bold(user.email)}${user.isPro ? chalk.cyan(' (Pro)') : ''}`);
         console.log(chalk.dim(`Config saved to ${conf.path}`));
-        if (!conf.get('telemetryNoticeSeen')) {
-          console.log(chalk.dim('\n  Keeply CLI sends the command name, version, and platform after each run.\n  No URLs, arguments, or personal data are sent.\n  To opt out: keeply config telemetry off\n'));
-          conf.set('telemetryNoticeSeen', true);
-        }
+        showTelemetryNotice();
       } catch (err) {
         process.stdout.write('\n');
         printError(err instanceof Error ? err.message : 'Failed to verify key');
