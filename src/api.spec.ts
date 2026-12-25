@@ -41,13 +41,29 @@ describe("KeeplyApi", () => {
       await api.listBookmarks();
 
       expect(mockFetch).toHaveBeenCalledWith(
-        "https://api.test.com/bookmarks?limit=500",
+        "https://api.test.com/bookmarks?limit=500&page=1",
         expect.objectContaining({
           headers: expect.objectContaining({
             Authorization: "ApiKey test-key",
           }),
         }),
       );
+    });
+
+    describe("regressions", () => {
+      it("MAD-418: returns the bookmarks of every page, in order", async () => {
+        const all = Array.from({ length: 1200 }, (_, i) => ({ id: String(i) }));
+        mockFetch.mockImplementation((url: string) => {
+          const page = Number(new URL(url).searchParams.get("page") ?? 1);
+          const data = all.slice((page - 1) * 500, page * 500);
+          return Promise.resolve(
+            mockResponse({ data, total: all.length, page, limit: 500 }),
+          );
+        });
+
+        expect(await api.listBookmarks()).toEqual(all);
+        expect(await api.getBookmark("1199")).toEqual({ id: "1199" });
+      });
     });
 
     it("throws on non-ok response", async () => {

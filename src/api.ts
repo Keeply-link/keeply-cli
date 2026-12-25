@@ -63,10 +63,17 @@ export class KeeplyApi {
 
   // Bookmarks
   async listBookmarks(): Promise<Bookmark[]> {
-    const res = await this.request<PaginatedResponse<Bookmark>>(
-      "/bookmarks?limit=500",
+    // The API returns at most 500 per page.
+    const getPage = (page: number) =>
+      this.request<PaginatedResponse<Bookmark>>(
+        `/bookmarks?limit=500&page=${page}`,
+      );
+    const first = await getPage(1);
+    const pages = Math.ceil(first.total / first.limit);
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, pages - 1) }, (_, i) => getPage(i + 2)),
     );
-    return res.data;
+    return [first, ...rest].flatMap((r) => r.data);
   }
 
   async getBookmark(id: string): Promise<Bookmark> {
